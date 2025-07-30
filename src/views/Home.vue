@@ -1,6 +1,9 @@
 <script setup>
 import { ref } from 'vue'
 import { ElNotification } from 'element-plus'
+import HomeFooter from '../components/homeComponents/HomeFooter.vue'
+
+
 
 const input = ref('')
 const formRef = ref(null)
@@ -57,6 +60,7 @@ const handle = () => {
       </el-main>
     </el-container>
   </div>
+<HomeFooter></HomeFooter>
 </template>
 
 <style>
