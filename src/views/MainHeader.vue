@@ -1,4 +1,15 @@
 <script setup>
+import router from '../router';
+
+const isHome = () =>{
+  router.push('/home')
+}
+
+const isAbout = ()=>{
+ router.push('/about')
+}
+
+
 
 </script>
 
@@ -12,10 +23,10 @@
    @select="handleSelect"
  >
    <!-- 左侧菜单项 -->
-   <el-menu-item index="home" class="left-spaced">
+   <el-menu-item index="home" class="left-spaced" @click="isHome">
      <el-icon><House /></el-icon>主页
    </el-menu-item>
-   <el-menu-item index="about">
+   <el-menu-item index="about" @click="isAbout">
      <el-icon><Document /></el-icon>功能清单
    </el-menu-item>
    <!-- 右侧菜单项 -->
