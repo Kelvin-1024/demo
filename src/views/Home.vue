@@ -1,10 +1,10 @@
 <script setup>
 import { ref } from 'vue'
+import { ElNotification } from 'element-plus'
 
-// 表单数据
 const input = ref('')
-// 表单引用（用于触发验证）
 const formRef = ref(null)
+
 // 表单规则
 const rules = ref({
   input: [
@@ -14,11 +14,22 @@ const rules = ref({
 
 // 处理提交
 const handle = () => {
+  if (!formRef.value) return
   // 验证表单
   formRef.value.validate((valid) => {
     if (valid) {
       console.log('提交数据:', input.value)
-      // 这里可以添加提交逻辑
+      ElNotification({
+        title: '成功',
+        message: '表单提交成功',
+        type: 'success',
+      })
+    } else {
+      ElNotification({
+        title: '错误',
+        message: '请检查输入是否正确',
+        type: 'error',
+      })
     }
   })
 }
@@ -30,16 +41,16 @@ const handle = () => {
       <el-header class="header-top" style="margin-right: 60px;">Demo</el-header>
       <el-main class="main-top"> 
         <!-- 添加 el-form 表单验证 -->
-        <el-form :model="formRef" ref="formRef" :rules="rules">
+        <el-form :model="{ input: input }" :rules="rules" ref="formRef">
           <el-form-item prop="input">
             <div class="input-container">
               <el-input 
                 v-model="input"
                 style="width: 240px"
                 placeholder="请输入你的内容"
-                suffix-icon="Search"
+                suffix-icon="Pointer"
               />
-              <el-button type="primary" class="button" @click="handle">点击</el-button>
+              <el-button type="primary" class="button" @click="handle">添加</el-button>
             </div>
           </el-form-item>
         </el-form>
