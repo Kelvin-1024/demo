@@ -1,116 +1,171 @@
 <script setup>
-import { ref } from 'vue'
-import { ElNotification } from 'element-plus'
+import { ref, computed } from 'vue'
+import { ElNotification, ElMessageBox } from 'element-plus'
+import { useDataStore } from '../store/dataStore'
 import HomeFooter from '../components/homeComponents/HomeFooter.vue'
 
-
+const dataStore = useDataStore()
 
 const input = ref('')
-const formRef = ref(null)
+const editingId = ref(null)
 
-// 表单规则
-const rules = ref({
-  input: [
-    { required: true, message: '输入不能为空', trigger: ['blur', 'change'] }
-  ]
-})
+const filteredList = computed(() => dataStore.filteredList)
 
-// 处理提交
-const handle = () => {
-  if (!formRef.value) return
-  // 验证表单
-  formRef.value.validate((valid) => {
-    if (valid) {
-      console.log('提交数据:', input.value)
-      ElNotification({
-        title: '成功',
-        message: '表单提交成功',
-        type: 'success',
-      })
-    } else {
-      ElNotification({
-        title: '错误',
-        message: '请检查输入是否正确',
-        type: 'error',
-      })
-    }
-  })
+const handleAdd = () => {
+  if (dataStore.addItem(input.value)) {
+    input.value = ''
+    ElNotification({
+      title: '成功',
+      message: '添加成功',
+      type: 'success',
+    })
+  } else {
+    ElNotification({
+      title: '错误',
+      message: '内容不能为空',
+      type: 'error',
+    })
+  }
 }
+
+const handleDelete = (id) => {
+  ElMessageBox.confirm('确认删除这条记录吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+  }).then(() => {
+    dataStore.deleteItem(id)
+    ElNotification({
+      title: '成功',
+      message: '删除成功',
+      type: 'success',
+    })
+  }).catch(() => {})
+}
+
+const startEdit = (item) => {
+  editingId.value = item.id
+  input.value = item.content
+}
+
+const saveEdit = (id) => {
+  if (dataStore.updateItem(id, input.value)) {
+    editingId.value = null
+    input.value = ''
+    ElNotification({
+      title: '成功',
+      message: '修改成功',
+      type: 'success',
+    })
+  } else {
+    ElNotification({
+      title: '错误',
+      message: '内容不能为空',
+      type: 'error',
+    })
+  }
+}
+
 </script>
 
 <template>
   <div class="common-layout">
     <el-container>
       <el-header class="header-top" style="margin-right: 60px;">Demo</el-header>
-      <el-main class="main-top"> 
-        <!-- 添加 el-form 表单验证 -->
-        <el-form :model="{ input: input }" :rules="rules" ref="formRef">
-          <el-form-item prop="input">
-            <div class="input-container">
-              <el-input 
-                v-model="input"
-                style="width: 240px"
-                placeholder="请输入你的内容"
-                suffix-icon="Pointer"
-              />
-              <el-button type="primary" class="button" @click="handle">添加</el-button>
-            </div>
-          </el-form-item>
-        </el-form>
+      <el-main class="main-top">
+        <!-- 输入区域 -->
+        <div class="input-container">
+          <el-input
+            v-model="input"
+            style="width: 240px"
+            placeholder="请输入内容"
+            suffix-icon="Edit"
+          />
+          <el-button type="primary" class="button" @click="handleAdd">添加</el-button>
+        </div>
+
+        <!-- 数据表格 -->
+        <div class="table-container">
+          <el-table :data="filteredList" style="width: 100%">
+            <el-table-column type="selection" width="55" />
+            <el-table-column prop="timestamp" label="时间" width="180" />
+            <el-table-column prop="content" label="内容" />
+            <el-table-column label="操作" width="180">
+              <template #default="{ row }">
+                <el-button
+                  v-if="editingId !== row.id"
+                  type="primary"
+                  link
+                  @click="startEdit(row)"
+                >编辑</el-button>
+                <el-button
+                  v-if="editingId === row.id"
+                  type="success"
+                  link
+                  @click="saveEdit(row.id)"
+                >保存</el-button>
+                <el-button
+                  type="danger"
+                  link
+                  @click="handleDelete(row.id)"
+                >删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
       </el-main>
     </el-container>
   </div>
-<HomeFooter></HomeFooter>
+  <HomeFooter></HomeFooter>
 </template>
 
 <style>
 .common-layout {
-  padding-top: 10vh; 
+  padding-top: 5vh;
 }
 
 .header-top {
-  font-size: 68px;
+  font-size: 48px;
   font-weight: bold;
   display: flex;
   justify-content: center;
-  margin-bottom: 28px;
+  margin-bottom: 20px;
   color: rgb(99, 80, 117);
   text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
 }
 
 .main-top {
   display: flex;
-  justify-content: center; 
-  align-items: flex-start; 
+  flex-direction: column;
+  align-items: center;
 }
 
 .input-container {
   display: flex;
-  align-items: center; 
+  align-items: center;
+  margin-bottom: 20px;
 }
 
-.button{
+.search-container {
+  margin-bottom: 20px;
+}
+
+.button {
   margin-left: 10px;
-  border-radius: 15px;  /* 添加圆角 */
-  padding: 0 20px;    /* 增加按钮宽度 */
-  font-weight: 500;    /* 字体加粗 */
-  transition: all 0.3s; /* 添加过渡效果 */
+  border-radius: 15px;
+  padding: 0 20px;
+  font-weight: 500;
+  transition: all 0.3s;
 }
 
 .button:hover {
-  transform: translateY(-2px); /* 悬停效果 */
-  box-shadow: 0 4px 8px rgba(0,0,0,0.1); /* 悬停阴影 */
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
-/* 自定义验证提示样式 */
-.el-form-item__error {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  margin-top: 6px;
-  color: #f56c6c;
-  font-size: 12px;
-  animation: fadeIn 0.3s;
+.table-container {
+  width: 100%;
+  max-width: 1000px;
 }
 
 @keyframes fadeIn {
