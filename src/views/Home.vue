@@ -1,40 +1,54 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { ElNotification, ElMessageBox } from 'element-plus'
-import { useDataStore } from '../store/dataStore'
 import HomeFooter from '../components/homeComponents/HomeFooter.vue'
 
-const dataStore = useDataStore()
-
 const input = ref('')
+const searchInput = ref('')
 const editingId = ref(null)
 
-const filteredList = computed(() => dataStore.filteredList)
+// 数据列表
+const dataList = ref([])
 
+//  过滤后的列表
+const filteredList = computed(() => {
+  return dataList.value.filter(item =>
+    item.content.toLowerCase().includes(searchInput.value.toLowerCase())
+  )
+})
+
+// 处理添加
 const handleAdd = () => {
-  if (dataStore.addItem(input.value)) {
-    input.value = ''
-    ElNotification({
-      title: '成功',
-      message: '添加成功',
-      type: 'success',
-    })
-  } else {
+  if (!input.value.trim()) {
     ElNotification({
       title: '错误',
       message: '内容不能为空',
       type: 'error',
     })
+    return
   }
+  const newItem = {
+    id: Date.now(),
+    content: input.value,
+    timestamp: new Date().toLocaleString()
+  }
+  dataList.value.push(newItem)
+  input.value = ''
+  ElNotification({
+    title: '成功',
+    message: '添加成功',
+    type: 'success',
+  })
 }
 
+// 处理删除
 const handleDelete = (id) => {
   ElMessageBox.confirm('确认删除这条记录吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
-    type: 'warning',
+    type: 'warning'
   }).then(() => {
-    dataStore.deleteItem(id)
+    dataList.value = dataList.value.filter(item => item.id !== id)
     ElNotification({
       title: '成功',
       message: '删除成功',
@@ -43,36 +57,42 @@ const handleDelete = (id) => {
   }).catch(() => {})
 }
 
+// 开始编辑
 const startEdit = (item) => {
   editingId.value = item.id
   input.value = item.content
 }
 
+// 保存编辑
 const saveEdit = (id) => {
-  if (dataStore.updateItem(id, input.value)) {
-    editingId.value = null
-    input.value = ''
-    ElNotification({
-      title: '成功',
-      message: '修改成功',
-      type: 'success',
-    })
-  } else {
+  if (!input.value.trim()) {
     ElNotification({
       title: '错误',
       message: '内容不能为空',
       type: 'error',
     })
+    return
   }
+  const item = dataList.value.find(item => item.id === id)
+  if (item) {
+    item.content = input.value
+    item.timestamp = new Date().toLocaleString()
+  }
+  editingId.value = null
+  input.value = ''
+  ElNotification({
+    title: '成功',
+    message: '修改成功',
+    type: 'success',
+  })
 }
-
 </script>
 
 <template>
   <div class="common-layout">
     <el-container>
       <el-header class="header-top" style="margin-right: 60px;">Demo</el-header>
-      <el-main class="main-top">
+      <el-main class="main-top"> 
         <!-- 输入区域 -->
         <div class="input-container">
           <el-input
@@ -113,12 +133,11 @@ const saveEdit = (id) => {
             </el-table-column>
           </el-table>
         </div>
-      </el-main>
-    </el-container>
-  </div>
-  <HomeFooter></HomeFooter>
+        <HomeFooter></HomeFooter>
+      </el-main> 
+    </el-container>  
+  </div>  
 </template>
-
 <style>
 .common-layout {
   padding-top: 5vh;
