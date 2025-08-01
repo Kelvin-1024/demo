@@ -1,23 +1,45 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { ElNotification, ElMessageBox } from 'element-plus'
-import { Search, Close, Document } from '@element-plus/icons-vue'
-// import HomeFooter from '../components/homeComponents/HomeFooter.vue'
 import { useDataStore } from '../store/dataStore'
-
+import Pagination from '../components/homeComponents/Pagination.vue'
+// import HomeFooter from '../components/homeComponents/HomeFooter.vue'
 const store = useDataStore()
 const input = ref('')
 const editingId = ref(null)
 
-// 计算属性：是否有搜索过滤
+// 分页
+const currentPage = ref(1)
+const pageSize = ref(5)
+
+//搜索过滤
 const hasFilter = computed(() => store.searchInput !== '')
 
-// 处理添加
+// 计算当前页的数据
+const paginatedData = computed(() => {
+  const startIndex = (currentPage.value - 1) * pageSize.value
+  return store.filteredList.slice(startIndex, startIndex + pageSize.value)
+})
+
+// 重置为第一页
+watch(() => store.searchInput, () => {
+  currentPage.value = 1
+})
+
+// 当数据总量变化且当前页没有数据时，自动调整到有数据的页面
+watch(() => store.dataList.length, (newLength) => {
+  const maxPage = Math.ceil(newLength / pageSize.value)
+  if (currentPage.value > maxPage && maxPage > 0) {
+    currentPage.value = maxPage
+  }
+})
+
+// 添加
 const handleAdd = () => {
   if (store.addItem(input.value)) {
-    // 清空输入框，但不改变搜索状态
+    // 清空输入框
     input.value = ''
-    // 清空搜索，确保所有项目都可见
+    // 清空搜索
     store.setSearchInput('')
     ElNotification({
       title: '成功',
@@ -33,7 +55,7 @@ const handleAdd = () => {
   }
 }
 
-// 处理删除
+// 删除
 const handleDelete = (id) => {
   ElMessageBox.confirm('确认删除这条记录吗？', '提示', {
     confirmButtonText: '确定',
@@ -49,22 +71,22 @@ const handleDelete = (id) => {
   }).catch(() => {})
 }
 
-// 开始编辑
+// 编辑
 const startEdit = (item) => {
-  // 先清空搜索，确保所有项目都可见
+  // 清空搜索
   store.setSearchInput('')
-  // 然后设置编辑状态
+  // 设置编辑状态
   editingId.value = item.id
   input.value = item.content
 }
 
-// 保存编辑
+// 编辑
 const saveEdit = (id) => {
   if (store.updateItem(id, input.value)) {
     const updatedContent = input.value
     editingId.value = null
     input.value = ''
-    // 更新搜索内容，确保编辑后的内容能被搜索到
+    // 更新搜索内容
     store.setSearchInput('')
     ElNotification({
       title: '成功',
@@ -116,7 +138,7 @@ const saveEdit = (id) => {
             <span class="table-title"></span>
             <span class="total-count">共 {{ store.dataList.length }} 条记录</span>
           </div>
-          <el-table :data="store.filteredList" style="width: 100%">
+          <el-table :data="paginatedData" style="width: 100%">
             <el-table-column type="selection" width="55" />
             <el-table-column prop="timestamp" label="时间" width="180" />
             <el-table-column prop="content" label="内容" />
@@ -143,18 +165,26 @@ const saveEdit = (id) => {
             </el-table-column>
             <template #empty>
               <div class="empty-state">
-                <el-icon class="empty-icon"><Document /></el-icon>
+                <el-icon class="empty-icon"><Smoking /></el-icon>
                 <p v-if="hasFilter">没有找到匹配"{{ store.searchInput }}"的记录</p>
                 <p v-else>暂无数据，请添加内容</p>
               </div>
             </template>
           </el-table>
+          <!-- 分页组件 -->
+          <Pagination 
+            v-if="store.filteredList.length > pageSize"
+            :total="store.filteredList.length" 
+            v-model:current-page="currentPage" 
+            :page-size="pageSize"
+          />
         </div>
-        <!-- <HomeFooter></HomeFooter> -->
       </el-main> 
     </el-container>  
+    <!-- <HomeFooter></HomeFooter> -->
   </div>  
 </template>
+
 <style>
 .common-layout {
   padding-top: 5vh;
@@ -191,22 +221,11 @@ const saveEdit = (id) => {
   border-radius: 15px;
   padding: 0 20px;
   font-weight: 500;
-  transition: all 0.3s;
-}
-
-.button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
 .table-container {
   width: 100%;
   max-width: 1000px;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-5px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 .search-hint {
