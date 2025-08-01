@@ -1,8 +1,7 @@
-import persist from 'pinia-plugins-persistedstate'
-import  {createPinia} from 'pinia'
+import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
+import {createPinia} from 'pinia'
 
 const pinia = createPinia()
-pinia.use(persist)
-
+pinia.use(piniaPluginPersistedstate)
 
 export default pinia

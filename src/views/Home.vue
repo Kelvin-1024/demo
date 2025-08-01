@@ -1,44 +1,36 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { ElNotification, ElMessageBox } from 'element-plus'
-import HomeFooter from '../components/homeComponents/HomeFooter.vue'
+import { Search, Close, Document } from '@element-plus/icons-vue'
+// import HomeFooter from '../components/homeComponents/HomeFooter.vue'
+import { useDataStore } from '../store/dataStore'
 
+const store = useDataStore()
 const input = ref('')
-const searchInput = ref('')
 const editingId = ref(null)
 
-// 数据列表
-const dataList = ref([])
-
-//  过滤后的列表
-const filteredList = computed(() => {
-  return dataList.value.filter(item =>
-    item.content.toLowerCase().includes(searchInput.value.toLowerCase())
-  )
-})
+// 计算属性：是否有搜索过滤
+const hasFilter = computed(() => store.searchInput !== '')
 
 // 处理添加
 const handleAdd = () => {
-  if (!input.value.trim()) {
+  if (store.addItem(input.value)) {
+    // 清空输入框，但不改变搜索状态
+    input.value = ''
+    // 清空搜索，确保所有项目都可见
+    store.setSearchInput('')
+    ElNotification({
+      title: '成功',
+      message: '添加成功',
+      type: 'success',
+    })
+  } else {
     ElNotification({
       title: '错误',
       message: '内容不能为空',
       type: 'error',
     })
-    return
   }
-  const newItem = {
-    id: Date.now(),
-    content: input.value,
-    timestamp: new Date().toLocaleString()
-  }
-  dataList.value.push(newItem)
-  input.value = ''
-  ElNotification({
-    title: '成功',
-    message: '添加成功',
-    type: 'success',
-  })
 }
 
 // 处理删除
@@ -48,7 +40,7 @@ const handleDelete = (id) => {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    dataList.value = dataList.value.filter(item => item.id !== id)
+    store.deleteItem(id)
     ElNotification({
       title: '成功',
       message: '删除成功',
@@ -59,32 +51,33 @@ const handleDelete = (id) => {
 
 // 开始编辑
 const startEdit = (item) => {
+  // 先清空搜索，确保所有项目都可见
+  store.setSearchInput('')
+  // 然后设置编辑状态
   editingId.value = item.id
   input.value = item.content
 }
 
 // 保存编辑
 const saveEdit = (id) => {
-  if (!input.value.trim()) {
+  if (store.updateItem(id, input.value)) {
+    const updatedContent = input.value
+    editingId.value = null
+    input.value = ''
+    // 更新搜索内容，确保编辑后的内容能被搜索到
+    store.setSearchInput('')
+    ElNotification({
+      title: '成功',
+      message: '修改成功',
+      type: 'success',
+    })
+  } else {
     ElNotification({
       title: '错误',
       message: '内容不能为空',
       type: 'error',
     })
-    return
   }
-  const item = dataList.value.find(item => item.id === id)
-  if (item) {
-    item.content = input.value
-    item.timestamp = new Date().toLocaleString()
-  }
-  editingId.value = null
-  input.value = ''
-  ElNotification({
-    title: '成功',
-    message: '修改成功',
-    type: 'success',
-  })
 }
 </script>
 
@@ -99,14 +92,31 @@ const saveEdit = (id) => {
             v-model="input"
             style="width: 240px"
             placeholder="请输入内容"
-            suffix-icon="Edit"
+            suffix-icon="EditPen"
           />
           <el-button type="primary" class="button" @click="handleAdd">添加</el-button>
+          <el-button type="info" class="button" @click="store.setSearchInput(input)">
+            <el-icon><Search /></el-icon> 搜索
+          </el-button>
+          <el-button v-if="hasFilter" type="danger" class="button" @click="store.setSearchInput('')">
+            <el-icon><Close /></el-icon> 清除搜索
+          </el-button>
         </div>
 
+        <!-- 搜索状态提示 -->
+        <div v-if="hasFilter" class="search-hint">
+          当前搜索: <span class="search-keyword">{{ store.searchInput }}</span>
+          <span class="search-count">找到 {{ store.filteredList.length }} 条记录</span>
+          <el-button type="text" @click="store.setSearchInput('')">清除</el-button>
+        </div>
+        
         <!-- 数据表格 -->
         <div class="table-container">
-          <el-table :data="filteredList" style="width: 100%">
+          <div class="table-header">
+            <span class="table-title"></span>
+            <span class="total-count">共 {{ store.dataList.length }} 条记录</span>
+          </div>
+          <el-table :data="store.filteredList" style="width: 100%">
             <el-table-column type="selection" width="55" />
             <el-table-column prop="timestamp" label="时间" width="180" />
             <el-table-column prop="content" label="内容" />
@@ -131,9 +141,16 @@ const saveEdit = (id) => {
                 >删除</el-button>
               </template>
             </el-table-column>
+            <template #empty>
+              <div class="empty-state">
+                <el-icon class="empty-icon"><Document /></el-icon>
+                <p v-if="hasFilter">没有找到匹配"{{ store.searchInput }}"的记录</p>
+                <p v-else>暂无数据，请添加内容</p>
+              </div>
+            </template>
           </el-table>
         </div>
-        <HomeFooter></HomeFooter>
+        <!-- <HomeFooter></HomeFooter> -->
       </el-main> 
     </el-container>  
   </div>  
@@ -190,5 +207,70 @@ const saveEdit = (id) => {
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-5px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+.search-hint {
+  margin-bottom: 10px;
+  padding: 8px 15px;
+  background-color: #f0f9ff;
+  border-radius: 4px;
+  border-left: 3px solid #409eff;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  color: #606266;
+  width: 100%;
+  max-width: 1000px;
+}
+
+.search-keyword {
+  margin: 0 5px;
+  font-weight: bold;
+  color: #409eff;
+}
+
+.search-count {
+  margin-left: auto;
+  margin-right: 10px;
+  font-size: 12px;
+  color: #909399;
+  background-color: #f4f4f5;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #ebeef5;
+}
+
+.table-title {
+  font-size: 16px;
+  font-weight: 500;
+  color: #303133;
+}
+
+.total-count {
+  font-size: 12px;
+  color: #909399;
+}
+
+.empty-state {
+  padding: 40px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #909399;
+}
+
+.empty-icon {
+  font-size: 48px;
+  margin-bottom: 15px;
+  color: #dcdfe6;
 }
 </style>
