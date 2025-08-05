@@ -6,6 +6,8 @@ export const useDataStore = defineStore('data', {
     dataList: [],
     // 存储搜索关键词的字符串
     searchInput: '',
+    // 存储选中行的id数组
+    selectedRows: [],
   }),
   
   // 定义计算属性
@@ -40,6 +42,8 @@ export const useDataStore = defineStore('data', {
     deleteItem(id) {
       // 删除功能
       this.dataList = this.dataList.filter(item => item.id !== id)
+      // 同步更新选中行
+      this.selectedRows = this.selectedRows.filter(rowId => rowId !== id)
     },
     
     // 编辑
@@ -59,6 +63,11 @@ export const useDataStore = defineStore('data', {
     // 搜索关键词
     setSearchInput(input) {
       this.searchInput = input
+    },
+
+    // 设置选中行
+    setSelectedRows(rows) {
+      this.selectedRows = rows
     },
   }, 
   persist: true,
