@@ -158,6 +158,12 @@ const cancelEdit = () => {
     content: "",
   };
 };
+
+// 清除搜索
+const clearSearch = () => {
+  store.setSearchInput("");
+  input.value = "";
+};
 </script>
 
 <template>
@@ -187,7 +193,7 @@ const cancelEdit = () => {
             v-if="hasFilter"
             type="danger"
             class="button"
-            @click="store.setSearchInput('')"
+            @click="clearSearch"
           >
             <el-icon><Close /></el-icon> 清除搜索
           </el-button>
@@ -199,9 +205,7 @@ const cancelEdit = () => {
           <span class="search-count"
             >找到 {{ store.filteredList.length }} 条记录</span
           >
-          <el-button type="text" @click="store.setSearchInput('')"
-            >清除</el-button
-          >
+          <el-button type="text" @click="clearSearch">清除</el-button>
         </div>
 
         <!-- 数据表格 -->
