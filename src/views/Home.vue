@@ -1,34 +1,29 @@
 <script setup>
-import { ref, computed, watch, nextTick } from "vue";
+import { ref, computed, watch, nextTick, onMounted } from "vue";
 import { ElNotification, ElMessageBox } from "element-plus";
 import { useDataStore } from "../store/dataStore";
 import Pagination from "../components/homeComponents/Pagination.vue";
-// import HomeFooter from '../components/homeComponents/HomeFooter.vue'
+
 const store = useDataStore();
 const input = ref("");
 const tableRef = ref(null);
 
-// 分页
 const currentPage = ref(1);
 const pageSize = ref(5);
 
-// 编辑对话框
 const editDialogVisible = ref(false);
 const editForm = ref({
   id: null,
   content: "",
 });
 
-//搜索过滤
 const hasFilter = computed(() => store.searchInput !== "");
 
-// 计算当前页的数据
 const paginatedData = computed(() => {
   const startIndex = (currentPage.value - 1) * pageSize.value;
   return store.filteredList.slice(startIndex, startIndex + pageSize.value);
 });
 
-// 重置为第一页
 watch(
   () => store.searchInput,
   () => {
@@ -36,7 +31,6 @@ watch(
   }
 );
 
-// 当数据总量变化且当前页没有数据时，自动调整到有数据的页面
 watch(
   () => store.dataList.length,
   (newLength) => {
@@ -47,7 +41,6 @@ watch(
   }
 );
 
-// 监听分页数据变化，恢复选中状态
 watch(
   paginatedData,
   () => {
@@ -58,35 +51,35 @@ watch(
   { deep: true }
 );
 
-// 恢复选中状态
+const handleSelectionChange = (selection) => {
+  const currentPageSelectedIds = selection.map((item) => item.id);
+  const currentPageAllIds = paginatedData.value.map((row) => row.id);
+  const otherPagesSelectedIds = store.selectedRows.filter(
+    (id) => !currentPageAllIds.includes(id)
+  );
+
+  const allSelectedIds = [...otherPagesSelectedIds, ...currentPageSelectedIds];
+  store.setSelectedRows(allSelectedIds);
+};
+
 const restoreSelection = () => {
   if (!tableRef.value) return;
 
-  // 先清除所有选中状态
-  tableRef.value.clearSelection();
-
-  // 遍历当前页数据，恢复选中状态
-  paginatedData.value.forEach((row) => {
-    if (store.selectedRows.includes(row.id)) {
-      tableRef.value.toggleRowSelection(row, true);
-    }
+  nextTick(() => {
+    tableRef.value.clearSelection();
+    
+    const selectedIds = new Set(store.selectedRows);
+    paginatedData.value.forEach((row) => {
+      if (selectedIds.has(row.id)) {
+        tableRef.value.toggleRowSelection(row, true);
+      }
+    });
   });
 };
 
-// 处理表格选择变化
-const handleSelectionChange = (selection) => {
-  // 获取选中行的id数组
-  const selectedIds = selection.map((item) => item.id);
-  // 更新store中的选中行
-  store.setSelectedRows(selectedIds);
-};
-
-// 添加
 const handleAdd = () => {
   if (store.addItem(input.value)) {
-    // 清空输入框
     input.value = "";
-    // 清空搜索
     store.setSearchInput("");
     ElNotification({
       title: "成功",
@@ -96,16 +89,15 @@ const handleAdd = () => {
   } else {
     ElNotification({
       title: "错误",
-      message: "内容不能为空",
+      message: "请输入内容",
       type: "error",
     });
   }
 };
 
-// 删除
 const handleDelete = (id) => {
-  ElMessageBox.confirm("确认删除这条记录吗？", "提示", {
-    confirmButtonText: "确定",
+  ElMessageBox.confirm("你确定要删除吗？", "提示", {
+    confirmButtonText: "确认",
     cancelButtonText: "取消",
     type: "warning",
   })
@@ -120,7 +112,6 @@ const handleDelete = (id) => {
     .catch(() => {});
 };
 
-// 编辑对话框
 const startEdit = (item) => {
   editForm.value = {
     id: item.id,
@@ -129,12 +120,11 @@ const startEdit = (item) => {
   editDialogVisible.value = true;
 };
 
-// 保存编辑
 const saveEdit = () => {
   if (!editForm.value.content.trim()) {
     ElNotification({
       title: "错误",
-      message: "内容不能为空",
+      message: "请输入内容",
       type: "error",
     });
     return;
@@ -144,13 +134,12 @@ const saveEdit = () => {
     editDialogVisible.value = false;
     ElNotification({
       title: "成功",
-      message: "修改成功",
+      message: "更新成功",
       type: "success",
     });
   }
 };
 
-// 取消编辑
 const cancelEdit = () => {
   editDialogVisible.value = false;
   editForm.value = {
@@ -159,10 +148,21 @@ const cancelEdit = () => {
   };
 };
 
-// 清除搜索
 const clearSearch = () => {
   store.setSearchInput("");
   input.value = "";
+};
+
+onMounted(() => {
+  store.setSearchInput("");
+  input.value = "";
+});
+
+const clearSelection = () => {
+  store.clearSelectedRows();
+  if (tableRef.value) {
+    tableRef.value.clearSelection();
+  }
 };
 </script>
 
@@ -171,7 +171,6 @@ const clearSearch = () => {
     <el-container>
       <el-header class="header-top" style="margin-right: 60px">Demo</el-header>
       <el-main class="main-top">
-        <!-- 输入区域 -->
         <div class="input-container">
           <el-input
             v-model="input"
@@ -195,26 +194,37 @@ const clearSearch = () => {
             class="button"
             @click="clearSearch"
           >
-            <el-icon><Close /></el-icon> 清除搜索
+            <el-icon><Close /></el-icon> 清除
           </el-button>
         </div>
 
-        <!-- 搜索状态提示 -->
         <div v-if="hasFilter" class="search-hint">
-          当前搜索: <span class="search-keyword">{{ store.searchInput }}</span>
+          查询: <span class="search-keyword">{{ store.searchInput }}</span>
           <span class="search-count"
-            >找到 {{ store.filteredList.length }} 条记录</span
+            >找到 {{ store.filteredList.length }} 条数</span
           >
           <el-button type="text" @click="clearSearch">清除</el-button>
         </div>
 
-        <!-- 数据表格 -->
         <div class="table-container">
           <div class="table-header">
             <span class="table-title"></span>
-            <span class="total-count"
-              >共 {{ store.dataList.length }} 条记录</span
-            >
+            <div class="table-info">
+              <span v-if="store.selectedCount > 0" class="selected-count">
+                Selected: {{ store.selectedCount }}
+                <el-button
+                  type="text"
+                  size="small"
+                  @click="clearSelection"
+                  style="margin-left: 8px"
+                >
+                  清除
+                </el-button>
+              </span>
+              <span class="total-count"
+                >总计: {{ store.dataList.length }} 条数</span
+              >
+            </div>
           </div>
           <el-table
             ref="tableRef"
@@ -241,13 +251,12 @@ const clearSearch = () => {
               <div class="empty-state">
                 <el-icon class="empty-icon"><Smoking /></el-icon>
                 <p v-if="hasFilter">
-                  没有找到匹配"{{ store.searchInput }}"的记录
+                  没有查询到 "{{ store.searchInput }}"
                 </p>
-                <p v-else>暂无数据，请添加内容</p>
+                <p v-else>请添加内容</p>
               </div>
             </template>
           </el-table>
-          <!-- 分页组件 -->
           <Pagination
             v-if="store.filteredList.length > pageSize"
             :total="store.filteredList.length"
@@ -259,21 +268,20 @@ const clearSearch = () => {
       </el-main>
     </el-container>
 
-    <!-- 编辑对话框 -->
     <el-dialog
       v-model="editDialogVisible"
-      title="编辑内容"
+      title="Edit Item"
       width="500px"
       :close-on-click-modal="false"
       :close-on-press-escape="false"
     >
       <el-form :model="editForm" label-width="80px">
-        <el-form-item label="内容">
+        <el-form-item label="Content">
           <el-input
             v-model="editForm.content"
             type="textarea"
             :rows="4"
-            placeholder="请输入内容"
+            placeholder="Enter item content"
             autofocus
           />
         </el-form-item>
@@ -281,11 +289,10 @@ const clearSearch = () => {
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="cancelEdit">取消</el-button>
-          <el-button type="primary" @click="saveEdit">确定</el-button>
+          <el-button type="primary" @click="saveEdit">保存</el-button>
         </span>
       </template>
     </el-dialog>
-    <!-- <HomeFooter></HomeFooter> -->
   </div>
 </template>
 
@@ -313,10 +320,6 @@ const clearSearch = () => {
 .input-container {
   display: flex;
   align-items: center;
-  margin-bottom: 20px;
-}
-
-.search-container {
   margin-bottom: 20px;
 }
 
@@ -375,6 +378,18 @@ const clearSearch = () => {
   font-size: 16px;
   font-weight: 500;
   color: #303133;
+}
+
+.table-info {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.selected-count {
+  font-size: 12px;
+  color: #409eff;
+  font-weight: 500;
 }
 
 .total-count {
