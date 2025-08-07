@@ -1,176 +1,110 @@
 <script setup>
-import { ref, computed, watch, nextTick, onMounted } from "vue";
-import { ElNotification, ElMessageBox } from "element-plus";
-import { useDataStore } from "../store/dataStore";
-import Pagination from "../components/homeComponents/Pagination.vue";
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
+import { ElNotification, ElMessageBox } from 'element-plus'
+import { useDataStore } from '../store/dataStore'
+import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 
-const store = useDataStore();
-const input = ref("");
-const tableRef = ref(null);
+const store = useDataStore()
+const input = ref('')
+const tableRef = ref(null)
 
-const currentPage = ref(1);
-const pageSize = ref(5);
+const currentPage = ref(1)
+const pageSize = ref(5)
 
-const editDialogVisible = ref(false);
-const editForm = ref({
-  id: null,
-  content: "",
-});
+const isDialogVisible = ref(false)
 
-const hasFilter = computed(() => store.searchInput !== "");
+const editingItem = ref(null)
+const hasFilter = computed(() => store.searchInput !== '')
 
 const paginatedData = computed(() => {
-  const startIndex = (currentPage.value - 1) * pageSize.value;
-  return store.filteredList.slice(startIndex, startIndex + pageSize.value);
-});
+  const start = (currentPage.value - 1) * pageSize.value
+  return store.filteredList.slice(start, start + pageSize.value)
+})
 
-watch(
-  () => store.searchInput,
-  () => {
-    currentPage.value = 1;
-  }
-);
+//编辑弹窗
+function openEditDialog(item) {
+  editingItem.value = { ...item }
+  isDialogVisible.value = true
+}
 
-watch(
-  () => store.dataList.length,
-  (newLength) => {
-    const maxPage = Math.ceil(newLength / pageSize.value);
-    if (currentPage.value > maxPage && maxPage > 0) {
-      currentPage.value = maxPage;
-    }
-  }
-);
-
-watch(
-  paginatedData,
-  () => {
-    nextTick(() => {
-      restoreSelection();
-    });
-  },
-  { deep: true }
-);
-
-const handleSelectionChange = (selection) => {
-  const currentPageSelectedIds = selection.map((item) => item.id);
-  const currentPageAllIds = paginatedData.value.map((row) => row.id);
-  const otherPagesSelectedIds = store.selectedRows.filter(
-    (id) => !currentPageAllIds.includes(id)
-  );
-
-  const allSelectedIds = [...otherPagesSelectedIds, ...currentPageSelectedIds];
-  store.setSelectedRows(allSelectedIds);
-};
-
-const restoreSelection = () => {
-  if (!tableRef.value) return;
-
-  nextTick(() => {
-    tableRef.value.clearSelection();
-    
-    const selectedIds = new Set(store.selectedRows);
-    paginatedData.value.forEach((row) => {
-      if (selectedIds.has(row.id)) {
-        tableRef.value.toggleRowSelection(row, true);
-      }
-    });
-  });
-};
-
-const handleAdd = () => {
-  if (store.addItem(input.value)) {
-    input.value = "";
-    store.setSearchInput("");
-    ElNotification({
-      title: "成功",
-      message: "添加成功",
-      type: "success",
-    });
+// 保存编辑
+function saveEdit() {
+  if (editingItem.value && editingItem.value.content.trim() !== '') {
+    store.updateItem(editingItem.value.id, editingItem.value.content)
+    isDialogVisible.value = false
+    ElNotification({ title: '成功', message: '修改成功', type: 'success' })
   } else {
-    ElNotification({
-      title: "错误",
-      message: "请输入内容",
-      type: "error",
-    });
+    ElNotification({ title: '错误', message: '内容不能为空', type: 'error' })
   }
-};
+}
 
-const handleDelete = (id) => {
-  ElMessageBox.confirm("你确定要删除吗？", "提示", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(() => {
-      store.deleteItem(id);
-      ElNotification({
-        title: "成功",
-        message: "删除成功",
-        type: "success",
-      });
+// 清除搜索
+function clearSearch() {
+  store.setSearchInput('')
+  input.value = ''
+}
+
+// 处理搜索
+function handleSearch() {
+  if (!input.value.trim()) {
+    ElMessageBox.alert('搜索内容不能为空', '提示', {
+      confirmButtonText: '确定',
+      type: 'warning'
     })
-    .catch(() => {});
-};
-
-const startEdit = (item) => {
-  editForm.value = {
-    id: item.id,
-    content: item.content,
-  };
-  editDialogVisible.value = true;
-};
-
-const saveEdit = () => {
-  if (!editForm.value.content.trim()) {
-    ElNotification({
-      title: "错误",
-      message: "请输入内容",
-      type: "error",
-    });
-    return;
+    return
   }
+  store.setSearchInput(input.value)
+}
 
-  if (store.updateItem(editForm.value.id, editForm.value.content)) {
-    editDialogVisible.value = false;
-    ElNotification({
-      title: "成功",
-      message: "更新成功",
-      type: "success",
-    });
+// 处理选中状态变化
+const handleSelectionChange = (selection) => {
+  store.setSelectedRows(selection)
+}
+
+onMounted(async () => {
+  await nextTick()
+})
+
+watch(currentPage, async () => {
+  await nextTick()
+})
+
+function handleAdd () {
+  if (store.addItem(input.value)) {
+    input.value = ''
+    ElNotification({ title: '成功', message: '添加成功', type: 'success' })
+  } else {
+    ElNotification({ title: '错误', message: '内容不能为空', type: 'error' })
   }
-};
+}
 
-const cancelEdit = () => {
-  editDialogVisible.value = false;
-  editForm.value = {
-    id: null,
-    content: "",
-  };
-};
+function handleDelete (id) {
+  ElMessageBox.confirm('确认删除这条记录吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(() => {
+    store.deleteItem(id)
+    ElNotification({ title: '成功', message: '删除成功', type: 'success' })
+  }).catch(() => {})
+}
 
-const clearSearch = () => {
-  store.setSearchInput("");
-  input.value = "";
-};
+watch(() => store.dataList.length, (len) => {
+  const max = Math.ceil(len / pageSize.value)
+  if (currentPage.value > max && max > 0) currentPage.value = max
+})
 
-onMounted(() => {
-  store.setSearchInput("");
-  input.value = "";
-});
-
-const clearSelection = () => {
-  store.clearSelectedRows();
-  if (tableRef.value) {
-    tableRef.value.clearSelection();
-  }
-};
+watch(() => store.searchInput, () => {
+  currentPage.value = 1
+})
 </script>
 
 <template>
   <div class="common-layout">
     <el-container>
-      <el-header class="header-top" style="margin-right: 60px">Demo</el-header>
+      <el-header class="header-top">Demo</el-header>
       <el-main class="main-top">
+        <!-- 输入区域 -->
         <div class="input-container">
           <el-input
             v-model="input"
@@ -178,117 +112,75 @@ const clearSelection = () => {
             placeholder="请输入内容"
             suffix-icon="EditPen"
           />
-          <el-button type="primary" class="button" @click="handleAdd"
-            >添加</el-button
-          >
-          <el-button
-            type="info"
-            class="button"
-            @click="store.setSearchInput(input)"
-          >
+          <el-button type="primary" class="button" @click="handleAdd">添加</el-button>
+          <el-button type="info" class="button" @click="handleSearch">
             <el-icon><Search /></el-icon> 搜索
           </el-button>
-          <el-button
-            v-if="hasFilter"
-            type="danger"
-            class="button"
-            @click="clearSearch"
-          >
-            <el-icon><Close /></el-icon> 清除
+          <el-button v-if="hasFilter" type="danger" class="button" @click="clearSearch">
+            <el-icon><Close /></el-icon> 清除搜索
           </el-button>
         </div>
 
+        <!-- 搜索状态提示 -->
         <div v-if="hasFilter" class="search-hint">
-          查询: <span class="search-keyword">{{ store.searchInput }}</span>
-          <span class="search-count"
-            >找到 {{ store.filteredList.length }} 条数</span
-          >
-          <el-button type="text" @click="clearSearch">清除</el-button>
+          当前搜索: <span class="search-keyword">{{ store.searchInput }}</span>
+          <span class="search-count">找到 {{ store.filteredList.length }} 条记录</span>
         </div>
-
+        
+        <!-- 数据表格 -->
         <div class="table-container">
           <div class="table-header">
             <span class="table-title"></span>
-            <div class="table-info">
-              <span v-if="store.selectedCount > 0" class="selected-count">
-                Selected: {{ store.selectedCount }}
-                <el-button
-                  type="text"
-                  size="small"
-                  @click="clearSelection"
-                  style="margin-left: 8px"
-                >
-                  清除
-                </el-button>
-              </span>
-              <span class="total-count"
-                >总计: {{ store.dataList.length }} 条数</span
-              >
-            </div>
+            <span class="total-count">共 {{ store.dataList.length }} 条记录</span>
           </div>
-          <el-table
+          <el-table 
             ref="tableRef"
-            :data="paginatedData"
+            :data="paginatedData" 
             style="width: 100%"
             @selection-change="handleSelectionChange"
-            :row-key="(row) => row.id"
-            :reserve-selection="true"
-          >
-            <el-table-column type="selection" width="55" />
+            row-key="id"
+            :reserve-selection="true">
+            <el-table-column type="selection" width="55" :reserve-selection="true" />
             <el-table-column prop="timestamp" label="时间" width="180" />
             <el-table-column prop="content" label="内容" />
             <el-table-column label="操作" width="180">
               <template #default="{ row }">
-                <el-button type="primary" link @click="startEdit(row)"
-                  >编辑</el-button
-                >
-                <el-button type="danger" link @click="handleDelete(row.id)"
-                  >删除</el-button
-                >
+                <el-button
+                  type="primary"
+                  link
+                  @click="openEditDialog(row)"
+                >编辑</el-button>
+                <el-button
+                  type="danger"
+                  link
+                  @click="handleDelete(row.id)"
+                >删除</el-button>
               </template>
             </el-table-column>
-            <template #empty>
-              <div class="empty-state">
-                <el-icon class="empty-icon"><Smoking /></el-icon>
-                <p v-if="hasFilter">
-                  没有查询到 "{{ store.searchInput }}"
-                </p>
-                <p v-else>请添加内容</p>
-              </div>
-            </template>
           </el-table>
-          <Pagination
-            v-if="store.filteredList.length > pageSize"
-            :total="store.filteredList.length"
-            v-model:current-page="currentPage"
-            :page-size="pageSize"
-            @current-change="restoreSelection"
-          />
+        </div>
+
+        <!-- 分页组件 -->
+        <div class="pagination-container">
+          <el-config-provider :locale="zhCn">
+            <el-pagination
+              v-model:current-page="currentPage"
+              v-model:page-size="pageSize"
+              :page-sizes="[5, 10, 20, 50]"
+              layout="total, sizes, prev, pager, next, jumper"
+              :total="store.filteredList.length"
+            />
+          </el-config-provider>
         </div>
       </el-main>
     </el-container>
 
-    <el-dialog
-      v-model="editDialogVisible"
-      title="Edit Item"
-      width="500px"
-      :close-on-click-modal="false"
-      :close-on-press-escape="false"
-    >
-      <el-form :model="editForm" label-width="80px">
-        <el-form-item label="Content">
-          <el-input
-            v-model="editForm.content"
-            type="textarea"
-            :rows="4"
-            placeholder="Enter item content"
-            autofocus
-          />
-        </el-form-item>
-      </el-form>
+    <!-- 编辑弹框 -->
+    <el-dialog v-model="isDialogVisible" title="编辑内容" width="50%">
+      <el-input v-if="editingItem" v-model="editingItem.content" placeholder="请输入内容" />
       <template #footer>
         <span class="dialog-footer">
-          <el-button @click="cancelEdit">取消</el-button>
+          <el-button @click="isDialogVisible = false">取消</el-button>
           <el-button type="primary" @click="saveEdit">保存</el-button>
         </span>
       </template>
@@ -296,73 +188,60 @@ const clearSelection = () => {
   </div>
 </template>
 
-<style>
+<style scoped>
 .common-layout {
-  padding-top: 5vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  color:rgb(214, 112, 129)
 }
 
 .header-top {
-  font-size: 48px;
+  padding: 20px 0;
+  font-size: 40px;
   font-weight: bold;
-  display: flex;
-  justify-content: center;
-  margin-bottom: 20px;
-  color: rgb(99, 80, 117);
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+  text-align: center;
+  margin-bottom: 10px;
 }
 
 .main-top {
+  padding: 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 20px;
 }
 
 .input-container {
   display: flex;
-  align-items: center;
+  justify-content: center;
+  gap: 10px;
   margin-bottom: 20px;
-}
-
-.button {
-  margin-left: 10px;
-  border-radius: 15px;
-  padding: 0 20px;
-  font-weight: 500;
-}
-
-.table-container {
-  width: 100%;
-  max-width: 1000px;
 }
 
 .search-hint {
   margin-bottom: 10px;
-  padding: 8px 15px;
-  background-color: #f0f9ff;
-  border-radius: 4px;
-  border-left: 3px solid #409eff;
-  display: flex;
-  align-items: center;
-  font-size: 14px;
   color: #606266;
-  width: 100%;
-  max-width: 1000px;
+  text-align: center;
 }
 
 .search-keyword {
-  margin: 0 5px;
   font-weight: bold;
   color: #409eff;
 }
 
 .search-count {
-  margin-left: auto;
-  margin-right: 10px;
-  font-size: 12px;
-  color: #909399;
-  background-color: #f4f4f5;
-  padding: 2px 8px;
-  border-radius: 10px;
+  margin-left: 10px;
+}
+
+.table-container {
+  margin-top: 20px;
+  width: 90%;
+  padding: 20px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
 }
 
 .table-header {
@@ -370,51 +249,32 @@ const clearSelection = () => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 15px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #ebeef5;
-}
-
-.table-title {
   font-size: 16px;
-  font-weight: 500;
-  color: #303133;
-}
-
-.table-info {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-}
-
-.selected-count {
-  font-size: 12px;
-  color: #409eff;
-  font-weight: 500;
 }
 
 .total-count {
-  font-size: 12px;
-  color: #909399;
+  font-size: 16px;
+  color: #606266;
+  font-weight: bold;
 }
 
-.empty-state {
-  padding: 40px 0;
+.pagination-container {
+  margin-top: 20px;
   display: flex;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
-  color: #909399;
+  width: 90%;
+  padding: 20px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
 }
 
-.empty-icon {
-  font-size: 48px;
-  margin-bottom: 15px;
-  color: #dcdfe6;
+.el-table {
+  font-size: 16px;
 }
 
-.dialog-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+.el-table th {
+  font-size: 16px;
+  font-weight: bold;
 }
 </style>

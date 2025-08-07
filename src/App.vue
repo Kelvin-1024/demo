@@ -1,8 +1,6 @@
 <script setup>
 import { RouterView } from 'vue-router';
 import MainHeader from './views/MainHeader.vue';
-
-
 </script>
 
 <template>

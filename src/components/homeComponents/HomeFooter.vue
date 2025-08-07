@@ -1,11 +1,4 @@
-<script setup>
-
-
-
-</script>
-
-
-
+<script setup></script>
 
 <template>
 <footer class="footer">
@@ -20,8 +13,6 @@
     </div>
   </footer>
 </template>
-
-
 
 <style>
 .footer {

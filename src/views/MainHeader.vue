@@ -8,11 +8,7 @@ const isHome = () =>{
 const isAbout = ()=>{
  router.push('/about')
 }
-
-
-
 </script>
-
 
 <template>
   <el-menu

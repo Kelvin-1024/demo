@@ -7,7 +7,6 @@ const fuctionList = ref([
     {id:3,title:'三、修改',content:'更新列表中已有的数据项内容'},
     {id:4,title:'四、过滤(计算)',content:'根据条件筛选或处理列表数据'},
 ])
-
 </script>
 
 <template>
