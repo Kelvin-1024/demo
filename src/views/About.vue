@@ -1,9 +1,9 @@
 <script setup>
-import FuctionList from '../components/aboutComponents/FuctionList.vue';
+import FuctionList from '../components/aboutComponents/FuctionList.vue'
 </script>
 
 <template>
-   <FuctionList></FuctionList>
+  <FuctionList></FuctionList>
 </template>
 
 <style></style>

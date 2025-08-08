@@ -21,13 +21,11 @@ const paginatedData = computed(() => {
   return store.filteredList.slice(start, start + pageSize.value)
 })
 
-//编辑弹窗
 function openEditDialog(item) {
   editingItem.value = { ...item }
   isDialogVisible.value = true
 }
 
-// 保存编辑
 function saveEdit() {
   if (editingItem.value && editingItem.value.content.trim() !== '') {
     store.updateItem(editingItem.value.id, editingItem.value.content)
@@ -38,13 +36,11 @@ function saveEdit() {
   }
 }
 
-// 清除搜索
 function clearSearch() {
   store.setSearchInput('')
   input.value = ''
 }
 
-// 处理搜索
 function handleSearch() {
   if (!input.value.trim()) {
     ElMessageBox.alert('搜索内容不能为空', '提示', {
@@ -56,8 +52,7 @@ function handleSearch() {
   store.setSearchInput(input.value)
 }
 
-// 处理选中状态变化
-const handleSelectionChange = (selection) => {
+function handleSelectionChange(selection) {
   store.setSelectedRows(selection)
 }
 
@@ -69,7 +64,7 @@ watch(currentPage, async () => {
   await nextTick()
 })
 
-function handleAdd () {
+function handleAdd() {
   if (store.addItem(input.value)) {
     input.value = ''
     ElNotification({ title: '成功', message: '添加成功', type: 'success' })
@@ -78,7 +73,7 @@ function handleAdd () {
   }
 }
 
-function handleDelete (id) {
+function handleDelete(id) {
   ElMessageBox.confirm('确认删除这条记录吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
@@ -108,7 +103,7 @@ watch(() => store.searchInput, () => {
         <div class="input-container">
           <el-input
             v-model="input"
-            style="width: 240px"
+            style="width: 190px"
             placeholder="请输入内容"
             suffix-icon="EditPen"
           />
@@ -206,24 +201,49 @@ watch(() => store.searchInput, () => {
 }
 
 .main-top {
-  padding: 20px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
+  gap: 10px;
 }
 
 .input-container {
   display: flex;
   justify-content: center;
-  gap: 10px;
-  margin-bottom: 20px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 .search-hint {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   color: #606266;
   text-align: center;
+}
+
+.table-container {
+  margin-top: 10px;
+  width: 95%;
+  padding: 15px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+}
+
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.pagination-container {
+  margin-top: 10px;
+  width: 95%;
+  padding: 8px;
+  background: transparent;
+  box-shadow: none;
 }
 
 .search-keyword {
@@ -263,12 +283,15 @@ watch(() => store.searchInput, () => {
   display: flex;
   justify-content: center;
   width: 90%;
-  padding: 20px;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  padding: 10px;
+  background: transparent;
+  box-shadow: none;
 }
 
+.el-pagination {
+  --el-pagination-button-padding: 0 10px;
+  --el-pagination-button-margin: 0 2px;
+}
 .el-table {
   font-size: 16px;
 }

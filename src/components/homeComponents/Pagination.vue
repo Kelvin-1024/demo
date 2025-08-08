@@ -21,49 +21,39 @@ const props = defineProps({
 
 const emit = defineEmits(['update:currentPage'])
 
-// 计算总页数
 const totalPages = computed(() => {
   return Math.ceil(props.total / props.pageSize)
 })
 
-// 页码变化处理函数
 const handlePageChange = (page) => {
   if (page < 1 || page > totalPages.value) return
   emit('update:currentPage', page)
 }
 
-// 生成页码数组
 const pageNumbers = computed(() => {
   const pages = []
-  const maxVisiblePages = 5 // 最多显示的页码数
+  const maxVisiblePages = 5
   
   if (totalPages.value <= maxVisiblePages) {
-    // 总页数小于等于最大显示页码数，显示所有页码
     for (let i = 1; i <= totalPages.value; i++) {
       pages.push(i)
     }
   } else {
-    // 总页数大于最大显示页码数，需要处理显示逻辑
     const halfVisible = Math.floor(maxVisiblePages / 2)
     
-    // 当前页靠近开始
     if (props.currentPage <= halfVisible + 1) {
       for (let i = 1; i <= maxVisiblePages - 1; i++) {
         pages.push(i)
       }
       pages.push('...')
       pages.push(totalPages.value)
-    }
-    // 当前页靠近结束
-    else if (props.currentPage >= totalPages.value - halfVisible) {
+    } else if (props.currentPage >= totalPages.value - halfVisible) {
       pages.push(1)
       pages.push('...')
       for (let i = totalPages.value - (maxVisiblePages - 2); i <= totalPages.value; i++) {
         pages.push(i)
       }
-    }
-    // 当前页在中间
-    else {
+    } else {
       pages.push(1)
       pages.push('...')
       for (let i = props.currentPage - 1; i <= props.currentPage + 1; i++) {

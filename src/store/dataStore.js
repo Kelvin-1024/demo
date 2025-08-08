@@ -8,7 +8,7 @@ export const useDataStore = defineStore('data', {
   }),
 
   getters: {
-    // 根据搜索关键词来筛选数据项
+    // 根据搜索关键词来筛选数据
     filteredList: (state) => {
       return state.dataList.filter((item) =>
         item.content.toLowerCase().includes(state.searchInput.toLowerCase())

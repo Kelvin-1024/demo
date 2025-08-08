@@ -1,7 +1,7 @@
 <script setup></script>
 
 <template>
-<footer class="footer">
+  <footer class="footer">
     <div class="footer-content">
       <p>kkkkkk制作</p>
       <div class="footer-links">
@@ -14,7 +14,7 @@
   </footer>
 </template>
 
-<style>
+<style scoped>
 .footer {
   background: linear-gradient(to right, rgba(99, 80, 117, 0.9), rgba(63, 43, 83, 0.9));
   color: white;
